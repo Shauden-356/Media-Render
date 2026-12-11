@@ -44,8 +44,11 @@ object Engine {
 
     class Failure(message: String, val log: String) : Exception(message)
 
-    fun download(context: Context, d: Download, onProgress: (Float, String) -> Unit): Saved {
+    // isCancelled: the user pressed Cancel. Checked before yt-dlp starts, while it runs (so a Cancel
+    // pressed before its process existed still stops it) and before the file is saved.
+    fun download(context: Context, d: Download, isCancelled: () -> Boolean, onProgress: (Float, String) -> Unit): Saved {
         init(context)
+        if (isCancelled()) throw YoutubeDL.CanceledException()
         val dir = File(context.cacheDir, "jobs/${d.id}").apply { deleteRecursively(); mkdirs() }
         try {
             val request = YoutubeDLRequest(d.url).apply {
@@ -64,6 +67,7 @@ object Engine {
             val output = StringBuilder()
             try {
                 YoutubeDL.getInstance().execute(request, d.id) { progress, _, line ->
+                    if (isCancelled()) cancel(d.id)
                     if (line.isNotBlank()) {
                         output.appendLine(line)
                         if (output.length > 20000) output.delete(0, output.length - 20000)
@@ -77,6 +81,7 @@ object Engine {
                 val last = raw.lines().lastOrNull { it.startsWith("ERROR:") }?.removePrefix("ERROR:")?.trim() ?: raw.lines().lastOrNull { it.isNotBlank() }.orEmpty()
                 throw Failure(explain(last), (output.toString() + "\n" + raw).trim().takeLast(20000))
             }
+            if (isCancelled()) throw YoutubeDL.CanceledException()
             val file = dir.listFiles()
                 ?.filter { it.isFile && !it.name.endsWith(".part") && !it.name.endsWith(".ytdl") && it.name != "cookies.txt" }
                 ?.maxByOrNull { it.length() }

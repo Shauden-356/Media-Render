@@ -458,7 +458,7 @@
     d.append(sum, ol, copy);
     li.append(d);
   }
-  const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+  const fmtSize = (b) => (b > 1073741824 ? `${(b / 1073741824).toFixed(2)} GB` : b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
   const button = (text, cls, onclick) => {
     const b = document.createElement('button');
@@ -506,7 +506,17 @@
       if (isError) actions.append(button('Retry', '', () => { li.remove(); startJob(label, url, ref); }));
     };
 
+    // Cancel works at once, even before the server has given the download an id.
     let id;
+    let cancelling = false;
+    const sendCancel = () => fetch('/api/jobs/' + id, { method: 'DELETE' }).catch(() => {});
+    cancel.onclick = () => {
+      cancelling = true;
+      cancel.disabled = true;
+      cancel.textContent = 'Cancelling…';
+      msg.textContent = 'Stopping…';
+      if (id) sendCancel();
+    };
     try {
       const r = await fetch('/api/jobs', {
         method: 'POST',
@@ -526,7 +536,7 @@
       stop(err.message, true);
       return;
     }
-    cancel.onclick = () => { cancel.disabled = true; fetch('/api/jobs/' + id, { method: 'DELETE' }).catch(() => {}); };
+    if (cancelling) sendCancel();
 
     const poll = async () => {
       let j;
@@ -563,6 +573,7 @@
         return;
       }
       if (j.status === 'cancelled') return stop('Cancelled.', false);
+      if (cancelling) { setTimeout(poll, 700); return; } // keep "Stopping…" until it has
       msg.textContent = [j.stage.replace(/…$/, '') + (j.percent != null ? ` · ${j.percent}%` : '…'), notes].filter(Boolean).join(' · ');
       if (j.percent != null) bar.value = j.percent; else bar.removeAttribute('value');
       setTimeout(poll, 1500);
@@ -634,7 +645,18 @@
         .then((r) => r.json())
         .then((p) => {
           if (p.title) { title = p.title; src.textContent = p.title; }
-          setMeta([p.duration ? fmtTime(p.duration) : '', p.height ? `${p.height}p` : '']);
+          // Streams: the qualities on offer and the size of the best one (estimated from its bitrate).
+          const q = (p.qualities || []).filter((x) => x.height);
+          const sizes = q.length ? `${q.map((x) => x.height + 'p').slice(0, 5).join(', ')}${q.length > 5 ? '…' : ''}` : '';
+          const best = (p.qualities || [])[0];
+          const size = best && best.bytes ? `≈ ${fmtSize(best.bytes)} at best quality` : '';
+          setMeta([
+            p.duration ? fmtTime(p.duration) : '',
+            sizes || (p.height ? `${p.height}p` : ''),
+            size,
+            p.audioTracks ? `separate audio${p.audioTracks > 1 ? ` (${p.audioTracks} tracks)` : ''}` : '',
+            p.encrypted ? 'encrypted (AES-128)' : '',
+          ]);
           if (p.thumb) {
             const img = document.createElement('img');
             img.alt = '';

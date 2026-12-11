@@ -74,6 +74,10 @@ one it downloads it straight away; with none it runs the steps above.
 - The page scan starts the player (muted autoplay, its play button, a click on the player, also inside player
   frames) and waits for it to load its stream. It also finds playlists the player loads by script (XHR/fetch)
   from addresses without `.m3u8`, and stream addresses in the player's API answers (JSON).
+- A video often loads several playlists (master, quality versions, separate audio and subtitle playlists, I-frame
+  "trick play" playlists). Like Media Downloader Unleashed, the scan reads the master and lists the video once; its
+  card shows the qualities on offer, the estimated size at the best one (bitrate × length), separate audio tracks
+  and encryption.
 - Streams are recognised like the stream-detector extension does: `.m3u8`, `.mpd`, `.f4m` or `.ism/manifest`
   anywhere in the address path (e.g. `/video.m3u8/token`), or a stream content type, noted as soon as the page
   requests them. HLS, DASH, HDS and Smooth Streaming are supported.
@@ -107,7 +111,12 @@ When a video is ready, the app asks where to save it.
 - Streams are copied (`-c copy`), not re-encoded, so conversion is fast. Only if copying is impossible for a
   direct file is it re-encoded.
 - The scanned page is sent as Referer, which fixes the common "403 Forbidden" on streams.
-- AES-128 encrypted HLS is handled by yt-dlp. DRM (Widevine/FairPlay) is not supported.
+- AES-128 encrypted HLS is decrypted by the HLS method itself (keys fetched with the player's headers and cookies);
+  SAMPLE-AES goes to yt-dlp. DRM (Widevine/FairPlay) is not supported.
+- Streams that keep their audio separately (`#EXT-X-MEDIA TYPE=AUDIO`) and fMP4 streams with an init "header"
+  segment (`#EXT-X-MAP`) are downloaded with their audio and header.
+- **Cancel** stops a download at once: open requests are aborted, the page scan's browser is closed, and FFmpeg/yt-dlp
+  are stopped together with any processes they started.
 
 ## Download page and releases
 - **Download page:** `website/`, a static site for Vercel (https://imadia.vercel.app/). It detects the visitor's

@@ -46,12 +46,18 @@ class DownloadService : Service() {
         Downloads.update(id) { it.copy(status = Status.Running, stage = "Preparing") }
         refresh()
         try {
-            val saved = Engine.download(this, d) { progress, stage ->
-                Downloads.update(id) { it.copy(progress = progress, stage = stage.ifEmpty { it.stage }) }
+            val cancelled = { Downloads.get(id)?.status == Status.Cancelled }
+            val saved = Engine.download(this, d, cancelled) { progress, stage ->
+                if (!cancelled()) Downloads.update(id) { it.copy(progress = progress, stage = stage.ifEmpty { it.stage }) }
                 refresh()
             }
-            Downloads.update(id) {
-                it.copy(status = Status.Done, progress = 100f, fileUri = saved.uri.toString(), fileName = saved.name, mime = saved.mime, size = saved.size)
+            // Cancelled at the very last moment: don't keep the file.
+            if (cancelled()) {
+                contentResolver.delete(saved.uri, null, null)
+            } else {
+                Downloads.update(id) {
+                    it.copy(status = Status.Done, progress = 100f, fileUri = saved.uri.toString(), fileName = saved.name, mime = saved.mime, size = saved.size)
+                }
             }
         } catch (e: YoutubeDL.CanceledException) {
             Downloads.update(id) { it.copy(status = Status.Cancelled) }
@@ -59,7 +65,9 @@ class DownloadService : Service() {
             val cancelled = Downloads.get(id)?.status == Status.Cancelled
             if (!cancelled) Downloads.update(id) { it.copy(status = Status.Failed, error = e.message, log = e.log) }
         } catch (e: Exception) {
-            Downloads.update(id) { it.copy(status = Status.Failed, error = e.message ?: "The download failed.") }
+            if (Downloads.get(id)?.status != Status.Cancelled) {
+                Downloads.update(id) { it.copy(status = Status.Failed, error = e.message ?: "The download failed.") }
+            }
         }
         refresh()
         if (Downloads.active() == 0) stopSelf()
