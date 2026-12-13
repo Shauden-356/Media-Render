@@ -80,6 +80,15 @@
   .panel .small { font-size: 12px; color: var(--muted); }
   .panel .error { color: var(--danger); }
   .panel .buttons { display: flex; justify-content: flex-end; gap: 8px; }
+  .guide { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--sunken); }
+  .guide summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  .guide h3 { font-size: 13px; margin: 14px 0 4px; }
+  .guide p, .guide li { color: var(--muted); font-size: 13px; }
+  .guide ol, .guide ul { margin: 4px 0; padding-left: 1.3em; }
+  .guide li + li { margin-top: 3px; }
+  .guide b { color: var(--ink); font-weight: 600; }
+  .panel form { overflow-y: auto; }
+  .tip-warn { color: var(--danger); }
 
   main { max-width: 980px; margin: 0 auto; padding: 24px 24px 120px; }
 
@@ -212,6 +221,41 @@
     <p>Download as your logged-in self: for YouTube's "confirm you're not a bot", members-only or age-restricted videos, and sites that need an account. Cookies stay on this computer, and each one is only sent to the site it belongs to.</p>
     <div class="now" id="cookieNow">Not using cookies.</div>
 
+    <details class="guide" id="cookieGuide">
+      <summary>How cookies work, and how to use them</summary>
+      <h3>What they are</h3>
+      <p>When you sign in to a website, it gives your browser small "cookies" that prove who you are. If Imadia has the same cookies, websites treat its downloads as coming from you, signed in. Without them, Imadia is a stranger: YouTube may ask it to "confirm you're not a bot", and members-only, age-restricted or account-only videos won't download.</p>
+      <h3>Do I need them?</h3>
+      <p>Usually not. Add cookies only when a download fails with a sign-in, bot-check or "private / members only" message.</p>
+      <h3>Option 1: from a browser (easiest)</h3>
+      <ol>
+        <li>Sign in to the site (for example youtube.com) in that browser as usual.</li>
+        <li>Choose <b>From a browser I'm signed in with</b> below, pick the browser and click <b>Save</b>. Imadia says how many cookies it found.</li>
+        <li>They are read fresh for each download, so they keep up with your sign-ins.</li>
+      </ol>
+      <p class="small"><b>Mac:</b> if macOS asks to use "Chrome Safe Storage" (or similar), click <b>Always Allow</b>. Safari needs Full Disk Access: System Settings › Privacy &amp; Security › Full Disk Access › add Imadia.<br><b>Windows:</b> Chrome locks its cookies so other apps can't read them: use Firefox, or option 2. Close Edge or Brave completely before saving.</p>
+      <h3>Option 2: a cookies.txt file</h3>
+      <ol>
+        <li>Install a cookie-export extension: "Get cookies.txt LOCALLY" (Chrome, Edge, Brave) or "cookies.txt" (Firefox).</li>
+        <li>Open the site you want while signed in. For YouTube, it's best to open a private/incognito window, sign in there, export, then close that window, so YouTube doesn't replace the exported cookies.</li>
+        <li>Click the extension and export (Netscape / cookies.txt format).</li>
+        <li>Choose <b>From a cookies.txt or JSON file</b> below, pick the file and click <b>Save</b>. Or paste its contents with <b>Paste cookies</b>.</li>
+      </ol>
+      <h3>Privacy</h3>
+      <ul>
+        <li>Cookies are saved only on this computer, in a file only your user account can read. They are never sent to us.</li>
+        <li>Each cookie is sent only to the website it belongs to, as a browser does.</li>
+        <li>Anyone with your cookies can act as you on that site. Don't share the exported file, and delete it once it's saved here.</li>
+        <li><b>Don't use cookies</b> deletes Imadia's copy. Signing out of the site in your browser makes old cookies stop working.</li>
+      </ul>
+      <h3>Still not working?</h3>
+      <ul>
+        <li>Cookies expire: export or save them again, then retry.</li>
+        <li>Make sure you are signed in to that exact site in the browser or export you used.</li>
+        <li>The download's <b>Error details</b> show what the site answered.</li>
+      </ul>
+    </details>
+
     <div class="choice">
       <label><input type="radio" name="csource" value="none" checked> Don't use cookies</label>
     </div>
@@ -219,14 +263,14 @@
       <label><input type="radio" name="csource" value="browser"> From a browser I'm signed in with</label>
       <div class="more">
         <select id="cookieBrowser" aria-label="Browser"></select>
-        <span class="small" id="browserTip">Read fresh each time, so it follows your sign-ins. On Windows, close Chrome, Edge or Brave first. On a Mac, allow the "Safe Storage" request if asked; Safari needs Full Disk Access.</span>
+        <span class="small" id="browserTip"></span>
       </div>
     </div>
     <div class="choice">
       <label><input type="radio" name="csource" value="file"> From a cookies.txt or JSON file</label>
       <div class="more">
         <input type="file" id="cookieFile" accept=".txt,.json,text/plain,application/json">
-        <span class="small">Export it with an extension such as "Get cookies.txt LOCALLY" (Chrome, Edge) or "cookies.txt" (Firefox). Anyone with this file can sign in as you: keep it private.</span>
+        <span class="small">Export it with an extension such as "Get cookies.txt LOCALLY" (Chrome, Edge, Brave) or "cookies.txt" (Firefox); steps under "How cookies work" above. Anyone with this file can sign in as you: keep it private.</span>
       </div>
     </div>
     <div class="choice">
@@ -828,7 +872,7 @@
     $('#cookieBtn').classList.toggle('on', on);
     $('#cookieLabel').textContent = st.source === 'browser' ? `Cookies: ${browserName(st.browser)}` : st.source === 'file' ? 'Cookies: file' : 'Cookies';
     const sites = st.domains && st.domains.length ? ` for ${st.domains.slice(0, 4).join(', ')}${st.domains.length > 4 ? '…' : ''}` : '';
-    const count = st.count ? `${st.count.toLocaleString()} cookies${sites}` : '';
+    const count = st.count ? `${st.count.toLocaleString()} cookie${st.count === 1 ? '' : 's'}${sites}` : '';
     $('#cookieNow').textContent = !on
       ? 'Not using cookies.'
       : st.source === 'browser'
@@ -844,9 +888,34 @@
       }
     }
     if (st.browser) sel.value = st.browser;
+    else if (isWin && sel.value === 'chrome') sel.value = 'firefox'; // the one that works on Windows
+    browserTip();
     const radio = document.querySelector(`input[name=csource][value="${st.source === 'file' ? 'file' : st.source}"]`);
     if (radio) radio.checked = true;
   }
+
+  // The tip under the browser list, for the browser chosen on this computer.
+  const isWin = /Win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  const isMac = /Mac/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  function browserTip() {
+    const b = $('#cookieBrowser').value;
+    const tip = $('#browserTip');
+    const chromium = b !== 'firefox' && b !== 'safari';
+    tip.className = 'small';
+    if (isWin && b === 'chrome') {
+      tip.className = 'small tip-warn';
+      tip.textContent = "Chrome on Windows locks its cookies so other apps can't read them. Choose Firefox, or use a cookies.txt file (option 2 in the guide above).";
+    } else if (isWin && chromium) {
+      tip.textContent = `Close ${browserName(b)} completely first (also from the system tray): Windows locks its cookies while it's open.`;
+    } else if (b === 'safari') {
+      tip.textContent = 'Safari needs Full Disk Access for Imadia: System Settings › Privacy & Security › Full Disk Access › add Imadia, then try again.';
+    } else if (isMac && chromium) {
+      tip.textContent = `If macOS asks to use "${browserName(b)} Safe Storage", click Always Allow. Cookies are read fresh for each download.`;
+    } else {
+      tip.textContent = 'Sign in to the site in that browser first. Cookies are read fresh for each download.';
+    }
+  }
+  $('#cookieBrowser').addEventListener('change', browserTip);
 
   const loadCookieStatus = () => fetch('/api/cookies').then((r) => r.json()).then(showCookieStatus).catch(() => {});
 

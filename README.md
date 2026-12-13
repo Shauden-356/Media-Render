@@ -179,6 +179,26 @@ key file and password**. Without the secrets, releases skip the Android app.
 **Building locally:** Java 17 and the Android SDK, then `cd android && ./gradlew assembleDebug`
 (APKs in `android/app/build/outputs/apk/`).
 
+## Homebrew
+Mac users can install with:
+```
+brew tap shauden-356/imadia
+brew trust --tap shauden-356/imadia
+brew install --cask imadia
+```
+The cask (install recipe) lives in a separate tap repository, `Shauden-356/homebrew-imadia`, as `Casks/imadia.rb`.
+Homebrew's own list (homebrew/cask) only accepts apps signed and notarized with a paid Apple certificate, hence the
+tap. Every release updates the cask automatically (version and checksums, `scripts/update-homebrew-cask.mjs`).
+
+**One-time setup:**
+1. Create a public, empty repository named **`homebrew-imadia`** on GitHub (the name must start with `homebrew-`).
+2. Create a fine-grained personal access token (GitHub › Settings › Developer settings › Fine-grained tokens):
+   repository access **only `homebrew-imadia`**, permission **Contents: Read and write**.
+3. In this repository add it as the secret **`HOMEBREW_TAP_TOKEN`** (Settings › Secrets and variables › Actions).
+
+The next release then writes `Casks/imadia.rb` into the tap. Since Imadia updates itself, the cask is marked
+`auto_updates`. Users who installed with Homebrew still confirm it once in System Settings › Privacy & Security.
+
 ## Code signing (so macOS and Windows trust the app)
 Unsigned apps make macOS say it "can't check the app for malicious software" and Windows show "Windows protected
 your PC". Signing removes those warnings. It needs certificates only the publisher can get; once they are added

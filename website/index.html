@@ -62,9 +62,13 @@
       <div>
         <h3>Mac</h3>
         <ol>
-          <li>Open the downloaded <b>.dmg</b> and drag Imadia into <b>Applications</b>.</li>
-          <li>The first time, macOS says it can't check the app for malicious software. Close that message, open <b>System Settings › Privacy &amp; Security</b> and click <b>Open Anyway</b>.</li>
+          <li>Open the downloaded <b>.dmg</b> and drag <b>Imadia</b> into <b>Applications</b>.</li>
+          <li>Open Imadia from Applications. macOS says <i>“Imadia” Not Opened</i> (Apple could not verify it). Click <b>Done</b>, not Move to Trash.</li>
+          <li>Open <b>System Settings</b> (Apple menu › System Settings) and click <b>Privacy &amp; Security</b> in the sidebar.</li>
+          <li>Scroll down to <b>Security</b>. Next to <i>“Imadia” was blocked to protect your Mac</i>, click <b>Open Anyway</b>.</li>
+          <li>Enter your Mac password (or use Touch ID), then click <b>Open Anyway</b> once more. Imadia opens.</li>
         </ol>
+        <p class="note">Only needed the first time; updates open normally. Prefer the Terminal? <a href="#homebrew">Install with Homebrew</a>.</p>
       </div>
       <div>
         <h3>Android</h3>
@@ -82,6 +86,14 @@
       </div>
     </div>
     <p class="note">Imadia isn't on Google Play or the App Store, which don't allow video downloaders. The Mac and Windows warnings appear because the app isn't signed with a paid Apple or Microsoft certificate. The installers are built from the public source code on GitHub.</p>
+  </section>
+  <section id="homebrew" class="install">
+    <h2>Install on Mac with Homebrew</h2>
+    <p>If you use <a href="https://brew.sh" rel="noopener noreferrer">Homebrew</a>, install Imadia from the Terminal. Homebrew asks you to trust a tap (a source of apps) that isn't part of Homebrew itself, hence the second line:</p>
+    <pre class="cmd"><code>brew tap shauden-356/imadia
+brew trust --tap shauden-356/imadia
+brew install --cask imadia</code></pre>
+    <p class="note">The first time you open it, macOS asks you to confirm it once, as above (System Settings › Privacy &amp; Security › Open Anyway). Imadia updates itself after that. To remove it: <code>brew uninstall --cask imadia</code>.</p>
   </section>
 </main>
 
@@ -104,6 +116,41 @@
     <div class="actions">
       <button type="submit" value="cancel" class="secondary">Cancel</button>
       <button type="button" class="primary" id="go" disabled>Download</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="next" aria-labelledby="nextTitle">
+  <form method="dialog">
+    <h2 id="nextTitle">Your download has started</h2>
+    <p class="file" id="nextFile"></p>
+    <div id="nextMac" hidden>
+      <p>Imadia isn't signed with a paid Apple certificate, so macOS asks you to confirm it the first time:</p>
+      <ol class="steps">
+          <li>Open the downloaded <b>.dmg</b> and drag <b>Imadia</b> into <b>Applications</b>.</li>
+          <li>Open Imadia from Applications. macOS says <i>“Imadia” Not Opened</i> (Apple could not verify it). Click <b>Done</b>, not Move to Trash.</li>
+          <li>Open <b>System Settings</b> (Apple menu › System Settings) and click <b>Privacy &amp; Security</b> in the sidebar.</li>
+          <li>Scroll down to <b>Security</b>. Next to <i>“Imadia” was blocked to protect your Mac</i>, click <b>Open Anyway</b>.</li>
+          <li>Enter your Mac password (or use Touch ID), then click <b>Open Anyway</b> once more. Imadia opens.</li>
+      </ol>
+      <p class="note">You only do this once. Updates install and open by themselves.</p>
+    </div>
+    <div id="nextWin" hidden>
+      <ol class="steps">
+        <li>Open <b>Imadia-win-x64.exe</b> from your Downloads.</li>
+        <li>If Windows says <i>Windows protected your PC</i>, click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>Follow the installer, then open Imadia from the Start menu.</li>
+      </ol>
+    </div>
+    <div id="nextAndroid" hidden>
+      <ol class="steps">
+        <li>Open the downloaded <b>.apk</b> from the notification or your Downloads.</li>
+        <li>If Android asks, allow your browser to <b>Install unknown apps</b>, go back and tap <b>Install</b>.</li>
+        <li>If Play Protect warns that the app is unrecognised, tap <b>More details › Install anyway</b>.</li>
+      </ol>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary">Got it</button>
     </div>
   </form>
 </dialog>

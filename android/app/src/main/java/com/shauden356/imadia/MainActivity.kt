@@ -317,6 +317,7 @@ private fun CookieSheet(status: Cookies.Status?, onClose: () -> Unit, onChange: 
     val context = LocalContext.current
     var pasted by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var showHelp by remember { mutableStateOf(false) }
     fun save(text: String) {
         try {
             onChange(Cookies.save(context, text))
@@ -347,6 +348,15 @@ private fun CookieSheet(status: Cookies.Status?, onClose: () -> Unit, onChange: 
                 if (status == null) "Not using cookies." else "Using ${status.count} cookies for ${status.sites.joinToString(", ")}.",
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
             )
+            TextButton(onClick = { showHelp = !showHelp }, contentPadding = PaddingValues(0.dp)) {
+                Text(if (showHelp) "Hide how cookies work" else "How cookies work, and how to use them")
+            }
+            if (showHelp) {
+                Text(
+                    COOKIE_HELP, fontSize = 13.sp, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp),
+                )
+            }
             OutlinedButton(onClick = { pick.launch(arrayOf("text/plain", "application/json", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) {
                 Text("Import a cookies.txt or JSON file")
             }
@@ -368,3 +378,19 @@ private fun CookieSheet(status: Cookies.Status?, onClose: () -> Unit, onChange: 
         }
     }
 }
+
+private val COOKIE_HELP = """
+What they are: when you sign in to a website, it gives your browser "cookies" that prove who you are. With the same cookies, websites treat Imadia's downloads as coming from you, signed in. Without them, YouTube may ask Imadia to "confirm you're not a bot", and members-only, age-restricted or account-only videos won't download.
+
+Do I need them? Usually not. Add cookies only when a download fails with a sign-in or bot-check message.
+
+How to get them (on a computer):
+1. In Chrome, Edge or Brave install the "Get cookies.txt LOCALLY" extension; in Firefox, "cookies.txt".
+2. Open the site (e.g. youtube.com) signed in. For YouTube, use a private/incognito window, sign in, export, then close it, so YouTube doesn't replace the cookies.
+3. Export in Netscape / cookies.txt format.
+4. Send the file to your phone (e.g. save it to your own cloud drive), then tap "Import a cookies.txt or JSON file" here. Or paste its contents below.
+
+Privacy: cookies are kept in Imadia's private storage (no other app can read them) and never sent to us. Each cookie is only sent to the website it belongs to. Anyone with your cookies can act as you on that site: delete the exported file once it's imported. "Remove cookies" deletes Imadia's copy; signing out of the site makes old cookies stop working.
+
+Still not working? Cookies expire: export and import them again, then retry.
+""".trim()

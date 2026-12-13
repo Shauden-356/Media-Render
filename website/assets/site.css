@@ -122,6 +122,14 @@ dialog h2 { margin: 0; font-size: 1.35rem; }
 .agree input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--button); }
 .actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
+pre.cmd { margin: 8px 0; padding: 12px 14px; background: var(--code); border-radius: 10px; overflow-x: auto; }
+pre.cmd code { background: none; padding: 0; font-size: 0.95rem; }
+
+/* Next steps after a download starts */
+.steps { margin: 0; padding-left: 1.3em; }
+.steps li { margin: 8px 0; }
+#next .note { margin: 0; }
+
 /* Terms and Privacy pages */
 .doc { padding-block: 24px 48px; }
 .doc h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); margin: 16px 0 4px; }
