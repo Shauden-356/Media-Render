@@ -83,6 +83,17 @@
     else dialog.setAttribute('open', '');
   }
 
+  // What to do once the file is downloaded (unsigned apps need one confirmation the first time).
+  function showNextSteps(file) {
+    const next = $('next');
+    $('nextFile').textContent = file;
+    $('nextMac').hidden = !file.startsWith('Imadia-mac');
+    $('nextWin').hidden = !file.startsWith('Imadia-win');
+    $('nextAndroid').hidden = !file.startsWith('Imadia-android');
+    // After the download has begun, so the browser's own download notice isn't hidden.
+    setTimeout(() => (typeof next.showModal === 'function' ? next.showModal() : next.setAttribute('open', '')), 600);
+  }
+
   agree.addEventListener('change', () => { go.disabled = !agree.checked; });
   go.addEventListener('click', () => {
     if (!agree.checked || !ALLOWED.has(pending)) return;
@@ -90,6 +101,7 @@
     pending = '';
     dialog.close();
     window.location.assign(downloadUrl(file));
+    showNextSteps(file);
   });
   dialog.addEventListener('close', () => { pending = ''; });
 
