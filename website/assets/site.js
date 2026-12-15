@@ -62,7 +62,8 @@
     }
     if (/Win/i.test(platform) || /Windows/i.test(ua)) return { key: 'win', sure: true };
     if (/Mac/i.test(platform) || /Macintosh|Mac OS X/i.test(ua)) return macKind();
-    if (/Linux|X11|CrOS/i.test(platform + ua)) return { key: null, why: 'Imadia is not available for Linux or ChromeOS yet. The Mac and Windows downloads are below.' };
+    if (/CrOS/i.test(platform + ua)) return { key: null, why: 'Imadia is not available for ChromeOS yet. The other downloads are below.' };
+    if (/Linux|X11/i.test(platform + ua)) return { key: null, why: 'On Linux, run Imadia with Docker: see the note under All downloads.' };
     return { key: null, why: 'Pick your system below.' };
   }
 

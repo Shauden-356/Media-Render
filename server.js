@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,9 +31,12 @@ export async function startServer({ port = 0, host = '127.0.0.1' } = {}) {
   // (which could otherwise start downloads with the user's YouTube cookies, or read results):
   // - Host: a site pointing its own name at 127.0.0.1 (DNS rebinding) arrives with that name.
   // - Origin / Sec-Fetch-Site: requests and links from another site say where they come from.
+  // In Docker (README › Docker) the browser may reach the server under another name or port:
+  // ALLOWED_HOSTS lists those (e.g. "localhost:8080,nas.local:10000").
+  const extraHosts = (process.env.ALLOWED_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
   app.use((req, res, next) => {
     const port = req.socket.localPort;
-    const self = [`127.0.0.1:${port}`, `localhost:${port}`];
+    const self = [`127.0.0.1:${port}`, `localhost:${port}`, ...extraHosts];
     const origin = req.headers.origin;
     const site = req.headers['sec-fetch-site'];
     if (
@@ -55,6 +58,19 @@ export async function startServer({ port = 0, host = '127.0.0.1' } = {}) {
     );
     next();
   });
+
+  // IMADIA_PASSWORD: asks for a password (any user name) before anything else, for a server
+  // that other computers can reach. Without it, anyone who can open the address can use it.
+  if (process.env.IMADIA_PASSWORD) {
+    const want = createHash('sha256').update(process.env.IMADIA_PASSWORD).digest();
+    app.use((req, res, next) => {
+      const [scheme, b64] = (req.headers.authorization || '').split(' ');
+      const pass = scheme === 'Basic' ? Buffer.from(b64 || '', 'base64').toString().replace(/^[^:]*:/, '') : null;
+      if (pass !== null && timingSafeEqual(createHash('sha256').update(pass).digest(), want)) return next();
+      res.setHeader('WWW-Authenticate', 'Basic realm="Imadia", charset="UTF-8"');
+      res.status(401).send('Imadia needs its password.');
+    });
+  }
 
   const wrap = (handler) => (req, res) =>
     Promise.resolve(handler(req, res)).catch((err) => {
@@ -99,6 +115,7 @@ export async function startServer({ port = 0, host = '127.0.0.1' } = {}) {
 
 // `node server.js` runs it without the desktop window (open the printed address in a browser).
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const port = await startServer({ port: Number(process.env.PORT) || 10000 });
+  // HOST=0.0.0.0 inside a Docker container, so the published port reaches it.
+  const port = await startServer({ port: Number(process.env.PORT) || 10000, host: process.env.HOST || '127.0.0.1' });
   console.log(`Open http://localhost:${port}`);
 }

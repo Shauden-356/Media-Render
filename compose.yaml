@@ -1,0 +1,21 @@
+# Imadia in Docker:   docker compose up -d     then open http://localhost:10000
+# README › Docker explains the settings.
+services:
+  imadia:
+    build: .
+    image: imadia
+    init: true # passes Stop on to FFmpeg and yt-dlp, and cleans up after them
+    restart: unless-stopped
+    ports:
+      # This computer only. To use it from other devices, see README › Docker (set a password).
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - imadia-data:/data # sign-in cookies and settings
+    environment:
+      # Another port or name in the address bar, e.g. "localhost:8080" with ports "127.0.0.1:8080:10000".
+      ALLOWED_HOSTS: ""
+      # Set one before letting other devices reach it.
+      IMADIA_PASSWORD: ""
+      MAX_CONCURRENT_JOBS: "3"
+volumes:
+  imadia-data:

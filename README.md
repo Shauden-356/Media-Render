@@ -111,8 +111,10 @@ When a video is ready, the app asks where to save it.
 - Streams are copied (`-c copy`), not re-encoded, so conversion is fast. Only if copying is impossible for a
   direct file is it re-encoded.
 - The scanned page is sent as Referer, which fixes the common "403 Forbidden" on streams.
-- AES-128 encrypted HLS is decrypted by the HLS method itself (keys fetched with the player's headers and cookies);
-  SAMPLE-AES goes to yt-dlp. DRM (Widevine/FairPlay) is not supported.
+- AES-128 encrypted HLS is decrypted by the HLS method itself with OpenSSL's AES-128-CBC (Node's crypto module,
+  `lib/aes.js`); keys are fetched with the player's headers and cookies. It also handles keys sent as hex or base64
+  text or inline (`data:` URIs), short IVs, and segments with broken padding or cut short. SAMPLE-AES goes to
+  yt-dlp. DRM (Widevine/FairPlay, or any `KEYFORMAT` other than `identity`) is not supported.
 - Streams that keep their audio separately (`#EXT-X-MEDIA TYPE=AUDIO`) and fMP4 streams with an init "header"
   segment (`#EXT-X-MAP`) are downloaded with their audio and header.
 - **Cancel** stops a download at once: open requests are aborted, the page scan's browser is closed, and FFmpeg/yt-dlp
@@ -199,6 +201,36 @@ tap. Every release updates the cask automatically (version and checksums, `scrip
 The next release then writes `Casks/imadia.rb` into the tap. Since Imadia updates itself, the cask is marked
 `auto_updates`. Users who installed with Homebrew still confirm it once in System Settings › Privacy & Security.
 
+## Docker
+Runs Imadia as a server in a container, with FFmpeg, yt-dlp and a headless Chromium inside, so nothing else needs
+installing. You use it in your browser instead of a window. With [Docker](https://www.docker.com/products/docker-desktop/):
+```
+docker compose up -d        # in this folder; builds the image the first time
+```
+Then open **http://localhost:10000**. Finished downloads are saved by your browser like any download.
+`docker compose down` stops it; `docker compose up -d --build` after `git pull` updates it.
+
+Or, without this folder, the image each release publishes (Intel/AMD and ARM, e.g. a Raspberry Pi 4/5):
+```
+docker run -d --name imadia --init --restart unless-stopped \
+  -p 127.0.0.1:10000:10000 -v imadia-data:/data ghcr.io/shauden-356/imadia:latest
+```
+(After the first release with Docker, open the package's page on GitHub, **Package settings › Change visibility ›
+Public**, so others can download it without signing in.)
+
+- **Sign-in cookies:** use a `cookies.txt` file. "From a browser" doesn't work, because the container can't see
+  the browsers on your computer. Cookies are kept in the `imadia-data` volume.
+- **yt-dlp** updates itself at start and daily, inside the container.
+- **Settings** (environment variables, in `compose.yaml` or with `-e`): those under *Settings* above, plus:
+  - `ALLOWED_HOSTS`: other names or ports in the address bar, e.g. `localhost:8080` when publishing
+    `127.0.0.1:8080:10000`. Others are refused (this protects against websites reaching the server).
+  - `IMADIA_PASSWORD`: asks for a password (any user name).
+- **Other devices:** by default only this computer can reach it (`127.0.0.1:` in the port). To use it from your
+  phone or other computers on your home network, **set `IMADIA_PASSWORD` first**, publish the port as `"10000:10000"`,
+  and add the address you'll type to `ALLOWED_HOSTS` (e.g. `192.168.1.20:10000`). There is no HTTPS, so the password
+  travels in plain text; keep it to your own network, or put it behind a reverse proxy with HTTPS. Never expose it to
+  the internet: anyone using it downloads through your connection.
+
 ## Code signing (so macOS and Windows trust the app)
 Unsigned apps make macOS say it "can't check the app for malicious software" and Windows show "Windows protected
 your PC". Signing removes those warnings. It needs certificates only the publisher can get; once they are added
@@ -236,7 +268,8 @@ build/      app icons (icon.icns for Mac, icon.ico for Windows)
 electron/   main.js (desktop window, menus, bundled binaries)
 api/        scan.js  zip.js  jobs.js
 lib/        scanner.js (Playwright)  jobs.js (job engine: HLS, direct, yt-dlp, ffmpeg)
-            feed.js  hls.js  extract.js  net.js  config.js
+            feed.js  hls.js  aes.js (AES-128)  extract.js  net.js  config.js
+Dockerfile  compose.yaml  .dockerignore   (README › Docker)
 public/     index.html
 scripts/    fetch-binaries.mjs (downloads FFmpeg, ffprobe + yt-dlp into vendor/ for each platform)
 desktop/hls_downloader.py   (older standalone Python tool, not part of the app)
