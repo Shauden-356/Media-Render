@@ -233,7 +233,7 @@
         <li>Choose <b>From a browser I'm signed in with</b> below, pick the browser and click <b>Save</b>. Imadia says how many cookies it found.</li>
         <li>They are read fresh for each download, so they keep up with your sign-ins.</li>
       </ol>
-      <p class="small"><b>Mac:</b> if macOS asks to use "Chrome Safe Storage" (or similar), click <b>Always Allow</b>. Safari needs Full Disk Access: System Settings › Privacy &amp; Security › Full Disk Access › add Imadia.<br><b>Windows:</b> Chrome locks its cookies so other apps can't read them: use Firefox, or option 2. Close Edge or Brave completely before saving.</p>
+      <p class="small"><b>Mac:</b> if macOS asks to use "Chrome Safe Storage" (or similar), click <b>Always Allow</b>. Safari needs Full Disk Access: System Settings › Privacy &amp; Security › Full Disk Access › add Imadia.<br><b>Windows:</b> Chrome locks its cookies so other apps can't read them: use Firefox, or option 2. Close Edge or Brave completely before saving.<br><b>Linux:</b> allow it if asked to unlock your keyring. Browsers installed as a Snap or Flatpak can't be read: use option 2.<br><b>Chromebook:</b> Linux apps can't see ChromeOS's Chrome, so use option 2.</p>
       <h3>Option 2: a cookies.txt file</h3>
       <ol>
         <li>Install a cookie-export extension: "Get cookies.txt LOCALLY" (Chrome, Edge, Brave) or "cookies.txt" (Firefox).</li>
@@ -887,6 +887,7 @@
         sel.append(o);
       }
     }
+    noBrowsers = st.noBrowsers || null;
     if (st.browser) sel.value = st.browser;
     else if (isWin && sel.value === 'chrome') sel.value = 'firefox'; // the one that works on Windows
     browserTip();
@@ -897,18 +898,27 @@
   // The tip under the browser list, for the browser chosen on this computer.
   const isWin = /Win/i.test(navigator.userAgentData?.platform || navigator.platform || '');
   const isMac = /Mac/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  const isLinux = !isWin && !isMac && /Linux/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+  let noBrowsers = null; // the server's reason when no browser can be read here (Docker, Chromebook)
   function browserTip() {
     const b = $('#cookieBrowser').value;
     const tip = $('#browserTip');
     const chromium = b !== 'firefox' && b !== 'safari';
     tip.className = 'small';
-    if (isWin && b === 'chrome') {
+    if (noBrowsers) {
+      tip.className = 'small tip-warn';
+      tip.textContent = noBrowsers;
+    } else if (isWin && b === 'chrome') {
       tip.className = 'small tip-warn';
       tip.textContent = "Chrome on Windows locks its cookies so other apps can't read them. Choose Firefox, or use a cookies.txt file (option 2 in the guide above).";
     } else if (isWin && chromium) {
       tip.textContent = `Close ${browserName(b)} completely first (also from the system tray): Windows locks its cookies while it's open.`;
     } else if (b === 'safari') {
       tip.textContent = 'Safari needs Full Disk Access for Imadia: System Settings › Privacy & Security › Full Disk Access › add Imadia, then try again.';
+    } else if (isLinux && b === 'safari') {
+      tip.textContent = "Safari isn't available on Linux. Choose the browser you sign in with.";
+    } else if (isLinux && chromium) {
+      tip.textContent = `If ${browserName(b)} came as a Snap or Flatpak, Imadia can't reach its cookies: use a cookies.txt file. If asked to unlock your keyring, allow it.`;
     } else if (isMac && chromium) {
       tip.textContent = `If macOS asks to use "${browserName(b)} Safe Storage", click Always Allow. Cookies are read fresh for each download.`;
     } else {

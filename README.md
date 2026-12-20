@@ -21,6 +21,8 @@ Send them to the download page, https://imadia.vercel.app/, or the
 | Windows 10/11 | `Imadia-win-x64.exe` (installer) |
 | Mac with Apple Silicon (M1 or later) | `Imadia-mac-arm64.dmg` |
 | Mac with Intel | `Imadia-mac-x64.dmg` |
+| Linux (Ubuntu, Debian, Mint…) and Chromebooks | `Imadia-linux-amd64.deb` (or `Imadia-linux-arm64.deb` for ARM) |
+| Any Linux | `Imadia-linux-x86_64.AppImage` (or `Imadia-linux-arm64.AppImage`) |
 
 The app isn't signed with a paid Apple or Microsoft certificate, so the first launch shows a warning:
 - **Windows:** "Windows protected your PC" → **More info** → **Run anyway**.
@@ -28,8 +30,24 @@ The app isn't signed with a paid Apple or Microsoft certificate, so the first la
   can't verify the app → click **Done**, then **System Settings → Privacy & Security** → scroll down →
   **Open Anyway**.
 
+- **Linux:** install the `.deb` by double-clicking it (or `sudo apt install ./Imadia-linux-amd64.deb`), then open
+  Imadia from the app menu. Or make the `.AppImage` executable (`chmod +x`, or Properties › Allow executing) and
+  run it (no extra packages needed).
+- **Chromebook** (Linux support is needed; most Chromebooks since 2019 have it, including school ones unless
+  the school turned it off):
+  1. **Settings › About ChromeOS › Developers › Linux development environment › Set up** (a one-time
+     download of a few minutes).
+  2. Download `Imadia-linux-amd64.deb` (ARM Chromebooks: `Imadia-linux-arm64.deb`; Settings › About ChromeOS ›
+     Additional details shows the processor), open the **Files** app, right-click the file › **Install with Linux**.
+  3. Open Imadia from the Launcher, in the **Linux apps** folder.
+  4. So saved files appear in your Downloads: in Files, right-click **Downloads** › **Share with Linux**.
+     Imadia then saves there.
+
+  Sign-in cookies on a Chromebook: Linux apps can't read ChromeOS's Chrome, so use a `cookies.txt` file.
+
 The page scanner uses Microsoft Edge (built into Windows) or Google Chrome. If neither is installed, the app
-downloads a small headless browser on first start, which takes about a minute. Until it's ready, scans fall back to a basic mode.
+downloads a small headless browser on first start, which takes about a minute (on Linux and Chromebooks too,
+if Chrome isn't installed). Until it's ready, scans fall back to a basic mode.
 
 ## Updates
 The app checks for a new release when it starts and every 6 hours (also **Help → Check for Updates…**).
@@ -38,6 +56,8 @@ It downloads the new version in the background, then offers **Restart now**; cho
 - **Mac:** the app downloads `Imadia-mac-<arch>.zip` and swaps itself in place when it quits. This needs the
   app to be in **Applications**. If it's run from the .dmg or Downloads, it offers a download link instead.
   (Apple's built-in updater only accepts apps signed with a paid developer certificate.)
+- **Linux:** `electron-updater` with `latest-linux.yml` / `latest-linux-arm64.yml`. The AppImage replaces itself;
+  the `.deb` installs the new package when the app quits, asking for your password (no password on a Chromebook).
 
 Versions before 6.2.0 have no updater, so update those by hand once.
 
@@ -144,9 +164,11 @@ npm install
 npm start            # run from source (downloads FFmpeg + yt-dlp for this computer into vendor/)
 npm run dist:mac     # dist/*.dmg for Apple Silicon and Intel
 npm run dist:win     # dist/*.exe installer for Windows x64
+npm run dist:linux   # dist/*.AppImage and *.deb for x64 and arm64 (on Linux)
 ```
 
-Both builds work from a Mac. Building on Windows works for `dist:win`; `dist:mac` needs a Mac.
+`dist:mac` and `dist:win` work from a Mac; `dist:mac` needs a Mac. `dist:linux` needs Linux (the release
+workflow builds it on Ubuntu).
 `npm run server` runs only the server (no window) at http://localhost:10000, which helps when debugging.
 
 If `npm start` exits immediately from a VS Code terminal, run `unset ELECTRON_RUN_AS_NODE` first.
@@ -271,7 +293,7 @@ lib/        scanner.js (Playwright)  jobs.js (job engine: HLS, direct, yt-dlp, f
             feed.js  hls.js  aes.js (AES-128)  extract.js  net.js  config.js
 Dockerfile  compose.yaml  .dockerignore   (README › Docker)
 public/     index.html
-scripts/    fetch-binaries.mjs (downloads FFmpeg, ffprobe + yt-dlp into vendor/ for each platform)
+scripts/    fetch-binaries.mjs (downloads FFmpeg, ffprobe + yt-dlp into vendor/ for each platform: mac, win, linux)
 desktop/hls_downloader.py   (older standalone Python tool, not part of the app)
 ```
 

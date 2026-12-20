@@ -1,4 +1,4 @@
-# Builds the Imadia installers for Windows and macOS and attaches them to a GitHub Release.
+# Builds the Imadia installers for Windows, macOS, Linux and Android and attaches them to a GitHub Release.
 # Start it by pushing a version tag:   git tag v7.1.0 && git push origin v7.1.0
 #
 # Signing (so macOS and Windows open the app without warnings) switches on by itself once the
@@ -164,6 +164,42 @@ jobs:
             dist/Imadia-win-x64.exe
             dist/Imadia-win-x64.exe.blockmap
             dist/latest.yml
+
+  linux:
+    # Linux and Chromebooks: AppImage (any distribution) and .deb (Debian, Ubuntu, ChromeOS's Linux),
+    # for Intel/AMD and ARM. Unsigned, like the other builds; Linux doesn't require signing.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the Linux apps
+        run: |
+          node scripts/fetch-binaries.mjs linux x64
+          node scripts/fetch-binaries.mjs linux arm64
+          npx electron-builder --linux --publish never
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          # latest-linux*.yml: what the installed apps' automatic updates read.
+          files: |
+            dist/Imadia-linux-x86_64.AppImage
+            dist/Imadia-linux-arm64.AppImage
+            dist/Imadia-linux-amd64.deb
+            dist/Imadia-linux-arm64.deb
+            dist/latest-linux.yml
+            dist/latest-linux-arm64.yml
 
   android:
     # The Android app. Android only installs updates signed with the same key as the installed app,

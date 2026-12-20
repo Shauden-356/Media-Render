@@ -27,7 +27,29 @@ if (!app.requestSingleInstanceLock()) app.quit();
 // Bundled FFmpeg / yt-dlp: inside the installed app, or vendor/ when run from source.
 const binDir = app.isPackaged
   ? path.join(process.resourcesPath, 'bin')
-  : path.join(root, 'vendor', `${process.platform === 'win32' ? 'win' : 'mac'}-${process.arch}`);
+  : path.join(root, 'vendor', `${{ win32: 'win', darwin: 'mac' }[process.platform] || 'linux'}-${process.arch}`);
+
+// Linux: the AppImage can't install Chromium's sandbox helper, and Ubuntu 24.04+ (AppArmor) blocks
+// the sandbox it would use instead, so Electron would not start at all. There the window runs
+// without that sandbox; it only ever shows the app's own page (pages being scanned open in a
+// separate headless browser). The .deb sets up the sandbox properly and keeps it.
+if (process.platform === 'linux' && process.env.APPIMAGE) {
+  let restricted = false;
+  try {
+    restricted = fs.readFileSync('/proc/sys/kernel/apparmor_restrict_unprivileged_userns', 'utf8').trim() === '1';
+  } catch {
+    /* no AppArmor restriction */
+  }
+  if (restricted) app.commandLine.appendSwitch('no-sandbox');
+}
+
+// ChromeOS runs Linux apps in a container whose own Downloads folder is hidden from the Files app.
+// If the user shared their Chromebook's Downloads folder with Linux, save there instead.
+function downloadsDir() {
+  const shared = '/mnt/chromeos/MyFiles/Downloads';
+  if (process.platform === 'linux' && fs.existsSync(shared)) return shared;
+  return app.getPath('downloads');
+}
 
 function setUpBinaries() {
   // Where the page scanner's browser is downloaded if Chrome/Edge are missing.
@@ -128,7 +150,7 @@ function createWindow(port) {
 
   // Finished videos and zips: ask where to save, starting in Downloads.
   win.webContents.session.on('will-download', (_e, item) => {
-    item.setSaveDialogOptions({ defaultPath: path.join(app.getPath('downloads'), item.getFilename()) });
+    item.setSaveDialogOptions({ defaultPath: path.join(downloadsDir(), item.getFilename()) });
   });
 }
 
