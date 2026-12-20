@@ -1,6 +1,6 @@
 // Downloads the FFmpeg, ffprobe and yt-dlp binaries that get packed into the app.
 //   node scripts/fetch-binaries.mjs [platform] [arch]     (defaults: this computer)
-// Writes vendor/<mac|win>-<arch>/ffmpeg, ffprobe and yt-dlp (+ .exe on Windows) (names match electron-builder's ${os}).
+// Writes vendor/<mac|win|linux>-<arch>/ffmpeg, ffprobe and yt-dlp (+ .exe on Windows) (names match electron-builder's ${os}).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -17,6 +17,8 @@ const sources = {
   'darwin-arm64': { ffmpeg: `${FFMPEG}/ffmpeg-darwin-arm64.gz`, ffprobe: `${FFMPEG}/ffprobe-darwin-arm64.gz`, ytdlp: `${YTDLP}/yt-dlp_macos` },
   'darwin-x64': { ffmpeg: `${FFMPEG}/ffmpeg-darwin-x64.gz`, ffprobe: `${FFMPEG}/ffprobe-darwin-x64.gz`, ytdlp: `${YTDLP}/yt-dlp_macos` },
   'win32-x64': { ffmpeg: `${FFMPEG}/ffmpeg-win32-x64.gz`, ffprobe: `${FFMPEG}/ffprobe-win32-x64.gz`, ytdlp: `${YTDLP}/yt-dlp.exe` },
+  'linux-x64': { ffmpeg: `${FFMPEG}/ffmpeg-linux-x64.gz`, ffprobe: `${FFMPEG}/ffprobe-linux-x64.gz`, ytdlp: `${YTDLP}/yt-dlp_linux` },
+  'linux-arm64': { ffmpeg: `${FFMPEG}/ffmpeg-linux-arm64.gz`, ffprobe: `${FFMPEG}/ffprobe-linux-arm64.gz`, ytdlp: `${YTDLP}/yt-dlp_linux_aarch64` },
 };
 // SHA-256 of each unpacked FFmpeg build (that release never changes), so a tampered or corrupted
 // download is refused. yt-dlp is checked against the SHA2-256SUMS file of its own release.
@@ -27,6 +29,10 @@ const FFMPEG_SHA256 = {
   'ffprobe-darwin-x64': '30391ba3d662a6fac1c2f7c21fdd3120422377892a090e654936a0aaedba0c53',
   'ffmpeg-win32-x64': 'e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1',
   'ffprobe-win32-x64': '139f8420bcb2f29fcd5734e29d686289df826cadce5d2b7b5f56d0000ea9a951',
+  'ffmpeg-linux-x64': 'ed652b2f32e0851d1946894fb8333f5b677c1b2ce6b9d187910a67f8b99da028',
+  'ffprobe-linux-x64': 'a339171d90f7482b2db02234e261b9e00d51526391f87fa633d5da7b98a28cf4',
+  'ffmpeg-linux-arm64': '237800b37bb65a81ad47871c6c8b7c45c0a3ca62a5b3f9d2a7a9a2dd9a338271',
+  'ffprobe-linux-arm64': '9c741c0dedaf503106732d819d7f9ecf1d991ca923cc688d3d52aa4d6d51222d',
 };
 const src = sources[`${platform}-${arch}`];
 if (!src) {
@@ -35,7 +41,7 @@ if (!src) {
 }
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const os = { darwin: 'mac', win32: 'win' }[platform];
+const os = { darwin: 'mac', win32: 'win', linux: 'linux' }[platform];
 const outDir = path.join(root, 'vendor', `${os}-${arch}`);
 fs.mkdirSync(outDir, { recursive: true });
 const exe = platform === 'win32' ? '.exe' : '';

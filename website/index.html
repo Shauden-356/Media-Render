@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Imadia: download for Mac and Windows</title>
-<meta name="description" content="Imadia is a free desktop app that finds the images, audio and video on a web page and saves them to your computer.">
+<title>Imadia: download for Mac, Windows, Linux and Chromebook</title>
+<meta name="description" content="Imadia is a free app for Mac, Windows, Linux, Chromebook and Android that finds the images, audio and video on a web page and saves them.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -50,10 +50,14 @@
       <li><button type="button" data-file="Imadia-mac-arm64.dmg"><span><strong>Mac with Apple silicon</strong><small>M1, M2, M3, M4 and later · <code>Imadia-mac-arm64.dmg</code></small></span><span class="size" data-size="Imadia-mac-arm64.dmg"></span></button></li>
       <li><button type="button" data-file="Imadia-mac-x64.dmg"><span><strong>Mac with Intel</strong><small>About This Mac shows an Intel processor · <code>Imadia-mac-x64.dmg</code></small></span><span class="size" data-size="Imadia-mac-x64.dmg"></span></button></li>
       <li><button type="button" data-file="Imadia-win-x64.exe"><span><strong>Windows</strong><small>Windows 10 and 11 · <code>Imadia-win-x64.exe</code></small></span><span class="size" data-size="Imadia-win-x64.exe"></span></button></li>
+      <li><button type="button" data-file="Imadia-linux-amd64.deb"><span><strong>Linux and Chromebook</strong><small>Ubuntu, Debian, Mint, ChromeOS with Linux turned on · Intel/AMD · <code>Imadia-linux-amd64.deb</code></small></span><span class="size" data-size="Imadia-linux-amd64.deb"></span></button></li>
+      <li><button type="button" data-file="Imadia-linux-arm64.deb"><span><strong>Linux and Chromebook (ARM)</strong><small>ARM Chromebooks (MediaTek, Snapdragon), Raspberry Pi 4/5 · <code>Imadia-linux-arm64.deb</code></small></span><span class="size" data-size="Imadia-linux-arm64.deb"></span></button></li>
+      <li><button type="button" data-file="Imadia-linux-x86_64.AppImage"><span><strong>Linux (AppImage)</strong><small>Any distribution (Fedora, Arch…), no install needed · <code>Imadia-linux-x86_64.AppImage</code></small></span><span class="size" data-size="Imadia-linux-x86_64.AppImage"></span></button></li>
+      <li><button type="button" data-file="Imadia-linux-arm64.AppImage"><span><strong>Linux (AppImage, ARM)</strong><small><code>Imadia-linux-arm64.AppImage</code></small></span><span class="size" data-size="Imadia-linux-arm64.AppImage"></span></button></li>
       <li><button type="button" data-file="Imadia-android-arm64.apk"><span><strong>Android</strong><small>Android 10 or later, nearly all phones and tablets · <code>Imadia-android-arm64.apk</code></small></span><span class="size" data-size="Imadia-android-arm64.apk"></span></button></li>
       <li><button type="button" data-file="Imadia-android.apk"><span><strong>Android (any processor)</strong><small>Larger; for older or unusual devices · <code>Imadia-android.apk</code></small></span><span class="size" data-size="Imadia-android.apk"></span></button></li>
     </ul>
-    <p class="note">On Linux (or a home server), run Imadia with <a href="https://github.com/Shauden-356/Media-Render#docker" rel="noopener noreferrer">Docker</a> and use it in your browser. ChromeOS, iPhone and iPad are not supported.</p>
+    <p class="note">For a home server, Imadia also runs in <a href="https://github.com/Shauden-356/Media-Render#docker" rel="noopener noreferrer">Docker</a>. iPhone and iPad are not supported.</p>
   </section>
 
   <section class="install">
@@ -69,6 +73,23 @@
           <li>Enter your Mac password (or use Touch ID), then click <b>Open Anyway</b> once more. Imadia opens.</li>
         </ol>
         <p class="note">Only needed the first time; updates open normally. Prefer the Terminal? <a href="#homebrew">Install with Homebrew</a>.</p>
+      </div>
+      <div>
+        <h3>Chromebook</h3>
+        <ol>
+          <li>Turn on Linux once: <b>Settings › About ChromeOS › Developers › Linux development environment › Set up</b>.</li>
+          <li>Open the <b>Files</b> app, right-click the downloaded <b>.deb</b> and choose <b>Install with Linux</b>.</li>
+          <li>Open Imadia from the Launcher, in the <b>Linux apps</b> folder.</li>
+          <li>In Files, right-click <b>Downloads</b> › <b>Share with Linux</b>, so saved files show up there.</li>
+        </ol>
+        <p class="note">School or work Chromebook? Linux may be turned off by your administrator.</p>
+      </div>
+      <div>
+        <h3>Linux</h3>
+        <ol>
+          <li><b>.deb</b> (Ubuntu, Debian, Mint): open it to install, or run <code>sudo apt install ./Imadia-linux-amd64.deb</code>.</li>
+          <li><b>AppImage</b>: allow it to run (Properties › Executable, or <code>chmod +x</code>) and open it.</li>
+        </ol>
       </div>
       <div>
         <h3>Android</h3>
@@ -141,6 +162,22 @@ brew install --cask imadia</code></pre>
         <li>If Windows says <i>Windows protected your PC</i>, click <b>More info</b>, then <b>Run anyway</b>.</li>
         <li>Follow the installer, then open Imadia from the Start menu.</li>
       </ol>
+    </div>
+    <div id="nextChromeos" hidden>
+      <ol class="steps">
+        <li>If you haven't yet, turn on Linux: <b>Settings › About ChromeOS › Developers › Linux development environment › Set up</b>.</li>
+        <li>Open the <b>Files</b> app, right-click the <b>.deb</b> in Downloads and choose <b>Install with Linux</b>.</li>
+        <li>Open Imadia from the Launcher (<b>Linux apps</b> folder).</li>
+        <li>In Files, right-click <b>Downloads</b> › <b>Share with Linux</b>, so the videos you save appear in Downloads.</li>
+      </ol>
+      <p class="note">Sign-in cookies: Linux apps can't read Chrome's cookies, so use a cookies.txt file (Imadia's Cookies panel explains how).</p>
+    </div>
+    <div id="nextLinux" hidden>
+      <ol class="steps">
+        <li><b>.deb</b>: open it from your Downloads to install (or <code>sudo apt install ./Imadia-linux-*.deb</code>), then open Imadia from your apps.</li>
+        <li><b>AppImage</b>: right-click › Properties › allow executing as a program (or <code>chmod +x Imadia-linux-*.AppImage</code>), then open it.</li>
+      </ol>
+      <p class="note">Imadia updates itself. Installing a .deb update asks for your password.</p>
     </div>
     <div id="nextAndroid" hidden>
       <ol class="steps">

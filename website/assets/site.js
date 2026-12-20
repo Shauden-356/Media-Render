@@ -10,21 +10,28 @@
     win: { file: 'Imadia-win-x64.exe', label: 'Download for Windows', system: 'Windows' },
     android: { file: 'Imadia-android-arm64.apk', label: 'Download for Android', system: 'Android phones and tablets' },
     androidAny: { file: 'Imadia-android.apk', label: 'Download for Android', system: 'any Android device' },
+    chromeos: { file: 'Imadia-linux-amd64.deb', label: 'Download for Chromebook', system: 'Chromebooks with Linux turned on' },
+    chromeosArm: { file: 'Imadia-linux-arm64.deb', label: 'Download for Chromebook (ARM)', system: 'ARM Chromebooks with Linux turned on' },
+    linux: { file: 'Imadia-linux-amd64.deb', label: 'Download for Linux (.deb)', system: 'Ubuntu, Debian and Mint (64-bit Intel/AMD)' },
+    linuxArm: { file: 'Imadia-linux-arm64.deb', label: 'Download for Linux (.deb, ARM)', system: 'Ubuntu, Debian and Mint on ARM' },
   };
-  const ALLOWED = new Set(Object.values(FILES).map((f) => f.file));
+  // Extra files the page lists (not picked automatically).
+  const OTHER = ['Imadia-linux-x86_64.AppImage', 'Imadia-linux-arm64.AppImage'];
+  const ALLOWED = new Set([...Object.values(FILES).map((f) => f.file), ...OTHER]);
   const downloadUrl = (file) => `https://github.com/${REPO}/releases/latest/download/${encodeURIComponent(file)}`;
   const $ = (id) => document.getElementById(id);
-  let androidMissing = false; // the latest release has no Android app yet
+  let missing = null; // files the latest release doesn't have yet (Set), once known
 
-  // Until a release includes the Android app, its buttons say so instead of leading nowhere.
-  function markAndroidMissing() {
-    if (!androidMissing) return;
-    for (const b of document.querySelectorAll('button[data-file^="Imadia-android"]')) {
+  // Until a release includes a file (e.g. the Linux or Android app), its buttons say so instead of leading nowhere.
+  function markMissing() {
+    if (!missing) return;
+    for (const b of document.querySelectorAll('button[data-file]')) {
+      if (!b.dataset.file || !missing.has(b.dataset.file)) continue;
       b.disabled = true;
       b.dataset.file = '';
       const size = b.querySelector('.size');
       if (size) size.textContent = 'Coming soon';
-      if (b.id === 'primary') b.textContent = 'Android version coming soon';
+      if (b.id === 'primary') b.textContent = 'This version is coming soon';
     }
   }
 
@@ -54,7 +61,7 @@
     const ua = navigator.userAgent || '';
     const platform = navigator.userAgentData?.platform || navigator.platform || '';
     const touchMac = /Mac/i.test(platform) && navigator.maxTouchPoints > 1; // iPad asking for the desktop site
-    if (/iPhone|iPad|iPod/i.test(ua) || touchMac) return { key: null, why: "Apple doesn't allow apps like Imadia on iPhone and iPad. It's available for Android, Mac and Windows." };
+    if (/iPhone|iPad|iPod/i.test(ua) || touchMac) return { key: null, why: "Apple doesn't allow apps like Imadia on iPhone and iPad. It's available for Android, Mac, Windows, Linux and Chromebook." };
     if (/Android/i.test(ua)) {
       // 64-bit ARM covers nearly every phone; anything else gets the version that runs everywhere.
       const arch = /aarch64|arm64|armv8/i.test(ua + platform) || !/armv7|i686|x86/i.test(ua + platform) ? 'android' : 'androidAny';
@@ -62,8 +69,16 @@
     }
     if (/Win/i.test(platform) || /Windows/i.test(ua)) return { key: 'win', sure: true };
     if (/Mac/i.test(platform) || /Macintosh|Mac OS X/i.test(ua)) return macKind();
-    if (/CrOS/i.test(platform + ua)) return { key: null, why: 'Imadia is not available for ChromeOS yet. The other downloads are below.' };
-    if (/Linux|X11/i.test(platform + ua)) return { key: null, why: 'On Linux, run Imadia with Docker: see the note under All downloads.' };
+    // ChromeOS says "CrOS x86_64" or "CrOS aarch64"/"armv7l"; Linux browsers say x86_64 or aarch64.
+    const arm = async () => {
+      if (/aarch64|arm/i.test(ua + platform)) return true;
+      try {
+        const { architecture } = (await navigator.userAgentData?.getHighEntropyValues?.(['architecture'])) || {};
+        return architecture === 'arm';
+      } catch { return false; }
+    };
+    if (/CrOS/i.test(platform + ua)) return { key: (await arm()) ? 'chromeosArm' : 'chromeos', sure: true };
+    if (/Linux|X11/i.test(platform + ua)) return { key: (await arm()) ? 'linuxArm' : 'linux', sure: true, linux: true };
     return { key: null, why: 'Pick your system below.' };
   }
 
@@ -91,6 +106,10 @@
     $('nextMac').hidden = !file.startsWith('Imadia-mac');
     $('nextWin').hidden = !file.startsWith('Imadia-win');
     $('nextAndroid').hidden = !file.startsWith('Imadia-android');
+    // A .deb from a Chromebook gets the ChromeOS steps; other Linux files the Linux ones.
+    const chromebook = /CrOS/i.test(navigator.userAgent || '');
+    $('nextChromeos').hidden = !(file.startsWith('Imadia-linux') && chromebook);
+    $('nextLinux').hidden = !(file.startsWith('Imadia-linux') && !chromebook);
     // After the download has begun, so the browser's own download notice isn't hidden.
     setTimeout(() => (typeof next.showModal === 'function' ? next.showModal() : next.setAttribute('open', '')), 600);
   }
@@ -126,10 +145,12 @@
     const f = FILES[d.key];
     primary.dataset.file = f.file;
     primary.textContent = f.label;
-    note.textContent = d.sure
+    note.textContent = d.linux
+      ? `For ${f.system}. Other distributions: use the AppImage below.`
+      : d.sure
       ? `For ${f.system}. Other systems are listed below.`
       : `For ${f.system}. On an Intel Mac, choose "Mac with Intel" below.`;
-    markAndroidMissing(); // in case the release check finished first
+    markMissing(); // in case the release check finished first
   });
 
   // Latest version and sizes (only text from GitHub's answer is shown, never markup).
@@ -145,10 +166,8 @@
       const date = new Date(rel.published_at);
       $('meta').textContent = `Version ${version}` + (isNaN(date) ? '' : ` · released ${date.toLocaleDateString(undefined, { dateStyle: 'long' })}`);
       const names = new Set((Array.isArray(rel.assets) ? rel.assets : []).map((a) => a.name));
-      if (![...names].some((n) => n.startsWith('Imadia-android'))) {
-        androidMissing = true;
-        markAndroidMissing();
-      }
+      missing = new Set([...ALLOWED].filter((f) => !names.has(f)));
+      markMissing();
       for (const a of Array.isArray(rel.assets) ? rel.assets : []) {
         if (!ALLOWED.has(a.name) || !Number.isFinite(a.size)) continue;
         const el = document.querySelector(`[data-size="${CSS.escape(a.name)}"]`);

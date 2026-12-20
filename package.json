@@ -1,9 +1,11 @@
 {
   "name": "imadia",
   "productName": "Imadia",
-  "version": "7.6.0",
+  "version": "7.7.0",
   "description": "Find, zip and download images, audio and video from web pages.",
   "author": "Shauden-356",
+  "homepage": "https://github.com/Shauden-356/Media-Render",
+  "desktopName": "imadia.desktop",
   "private": true,
   "type": "module",
   "main": "electron/main.js",
@@ -14,7 +16,8 @@
     "start": "node scripts/fetch-binaries.mjs && electron .",
     "server": "node server.js",
     "dist:mac": "node scripts/fetch-binaries.mjs darwin arm64 && node scripts/fetch-binaries.mjs darwin x64 && electron-builder --mac --arm64 --x64 -c.mac.identity=-",
-    "dist:win": "node scripts/fetch-binaries.mjs win32 x64 && electron-builder --win --x64"
+    "dist:win": "node scripts/fetch-binaries.mjs win32 x64 && electron-builder --win --x64",
+    "dist:linux": "node scripts/fetch-binaries.mjs linux x64 && node scripts/fetch-binaries.mjs linux arm64 && electron-builder --linux"
   },
   "dependencies": {
     "archiver": "^8.0.0",
@@ -75,6 +78,62 @@
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Imadia",
       "uninstallDisplayName": "Imadia"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Network",
+      "synopsis": "Find and download the images, audio and video on web pages",
+      "maintainer": "Shauden-356 <Shauden-356@users.noreply.github.com>",
+      "executableName": "imadia",
+      "desktop": {
+        "entry": {
+          "Keywords": "download;video;audio;images;media;"
+        }
+      },
+      "syncDesktopName": true
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libgbm1",
+        "libasound2 | libasound2t64",
+        "libxkbcommon0",
+        "libdrm2",
+        "libxcomposite1",
+        "libxdamage1",
+        "libxrandr2",
+        "libcups2 | libcups2t64",
+        "libpango-1.0-0",
+        "libcairo2",
+        "fonts-liberation | fonts-dejavu-core"
+      ]
     },
     "publish": {
       "provider": "github",

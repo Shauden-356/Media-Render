@@ -1,5 +1,6 @@
 // Automatic updates from the GitHub releases of this repo.
-// Windows: electron-updater downloads the new installer in the background and installs it on restart.
+// Windows and Linux: electron-updater downloads the new installer (or AppImage / .deb) in the background
+// and installs it on restart (a .deb asks for the computer's password, as any package install does).
 // macOS: Apple's updater only accepts apps signed with a paid Apple certificate, so here the new
 // build's .zip is downloaded, unpacked, and swapped in for the old app when it quits.
 import { app, dialog, shell } from 'electron';
@@ -173,7 +174,7 @@ async function checkMac(manual) {
   await askToRestart(version);
 }
 
-// ---- Windows --------------------------------------------------------------
+// ---- Windows and Linux --------------------------------------------------------------
 
 let winUpdater;
 function checkWindows(manual) {
@@ -251,7 +252,7 @@ export async function checkForUpdates({ manual = false } = {}) {
   busy = true;
   try {
     if (process.platform === 'darwin') await checkMac(manual);
-    else if (process.platform === 'win32') await checkWindows(manual);
+    else await checkWindows(manual);
   } catch (err) {
     console.error('Update check failed:', err);
     if (manual) dialog.showErrorBox('Could not check for updates', String(err?.message || err));
