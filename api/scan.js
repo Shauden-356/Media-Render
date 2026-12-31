@@ -16,7 +16,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: err.message });
   }
   try {
-    return res.status(200).json(await scanPage(start, Date.now() + cfg.scanBudgetMs));
+    // Extra time for clicking through the page's server / episode buttons.
+    return res.status(200).json(await scanPage(start, Date.now() + cfg.scanBudgetMs, undefined, { explore: 45000 }));
   } catch (err) {
     return res.status(err.status || 502).json({ error: err.message });
   }
