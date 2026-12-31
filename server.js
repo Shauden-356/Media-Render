@@ -9,6 +9,7 @@ import zip from './api/zip.js';
 import preview from './api/preview.js';
 import { startJob, jobStatus, jobFile, jobCancel } from './api/jobs.js';
 import { cookiesGet, cookiesPut, cookiesDelete } from './api/cookies.js';
+import { capturesGet, capturesDelete, browseOpen } from './api/captures.js';
 import { initJobs } from './lib/jobs.js';
 import { prepareScanner } from './lib/scanner.js';
 import { cfg } from './lib/config.js';
@@ -93,6 +94,9 @@ export async function startServer({ port = 0, host = '127.0.0.1' } = {}) {
   app.get('/api/jobs/:id', wrap(jobStatus));
   app.get('/api/jobs/:id/file', wrap(jobFile));
   app.delete('/api/jobs/:id', wrap(jobCancel));
+  app.get('/api/captures', wrap(capturesGet));
+  app.delete('/api/captures', wrap(capturesDelete));
+  app.post('/api/browse', wrap(browseOpen));
   app.use(express.static(path.join(here, 'public')));
 
   await initJobs();
