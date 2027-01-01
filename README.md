@@ -77,16 +77,10 @@ limit cookies to their own site. The app never shows cookie values. **Don't use 
 
 ## Several videos on one address (servers, sub/dub, episodes)
 Many sites keep the same address for every server or episode and only switch the stream when a button is
-clicked. Imadia handles that two ways:
-- **Find media** clicks each server / sub-dub / episode button (and each option of a "server" or "quality"
-  drop-down) that switches the player without leaving the page, up to 14 of them, and lists every video it
-  finds named after its button, e.g. **SUB · HD-2**. Links to other pages are not clicked (they have their own
-  address to scan). `lib/scanner.js` › `findSourceButtons`.
-- **Pick in a window…** (desktop app): the page opens in a browser window. Click the server or episode you want
-  and press play; each stream it plays appears under **Caught in the pick window**, named after what you
-  clicked, ready to download with the same headers and cookies the window used. The window has its own
-  session (sign-ins made there are kept), blocks pop-ups, downloads and local-network addresses, and the app's
-  page can't be reached from it. `electron/browse.js`, `lib/captures.js`.
+clicked. **Find media** clicks each server / sub-dub / episode button (and each option of a "server" or "quality"
+drop-down) that switches the player without leaving the page, up to 14 of them, and lists every video it finds
+named after its button, e.g. **SUB · HD-2**. Links to other pages are not clicked (they have their own address
+to scan). `lib/scanner.js` › `findSourceButtons`.
 
 ## How a video download works ("Auto" method)
 | You give it | Tries, in order |
@@ -300,8 +294,8 @@ android/    the Android app (Kotlin)
 docs/       index.html (old GitHub Pages address, forwards to the website)
 build/      app icons (icon.icns for Mac, icon.ico for Windows)
 .github/workflows/release.yml (builds installers when a v* tag is pushed)
-electron/   main.js (desktop window, menus, bundled binaries)  browse.js (pick window)
-api/        scan.js  zip.js  jobs.js  captures.js (pick window list)
+electron/   main.js (desktop window, menus, bundled binaries)
+api/        scan.js  zip.js  jobs.js
 lib/        scanner.js (Playwright)  jobs.js (job engine: HLS, direct, yt-dlp, ffmpeg)
             feed.js  hls.js  aes.js (AES-128)  extract.js  net.js  config.js
 Dockerfile  compose.yaml  .dockerignore   (README › Docker)

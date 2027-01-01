@@ -158,13 +158,13 @@
     background: var(--sunken); border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--muted); }
 
   /* Videos found on a page: the badge becomes a preview frame */
-  :is(#streamList, #caughtList) > li { grid-template-columns: 136px minmax(0, 1fr) auto; }
-  :is(#streamList, #caughtList) .thumb {
+  #streamList > li { grid-template-columns: 136px minmax(0, 1fr) auto; }
+  #streamList .thumb {
     width: 136px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden;
     background: var(--sunken); display: grid; place-items: center; color: var(--muted); font-size: 12px;
   }
-  :is(#streamList, #caughtList) .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  :is(#streamList, #caughtList) .played { color: var(--ok); font-weight: 600; }
+  #streamList .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #streamList .played { color: var(--ok); font-weight: 600; }
   .tag { display: inline-block; padding: 0 7px; border-radius: 6px; background: var(--sunken); color: var(--ink); font-weight: 600; }
   .streams.pick .rows { outline: 2px solid var(--focus); outline-offset: 4px; }
 
@@ -201,7 +201,7 @@
     main { padding-inline: 16px; }
     form.address { grid-template-columns: 1fr 1fr; }
     form.address input { grid-column: 1 / -1; }
-    .rows > li, #streamList > li, #caughtList > li { grid-template-columns: 44px minmax(0, 1fr); }
+    .rows > li, #streamList > li { grid-template-columns: 44px minmax(0, 1fr); }
     #streamList > li { grid-template-columns: 96px minmax(0, 1fr); }
     #streamList .thumb { width: 96px; }
     .rows .actions { grid-column: 2 / -1; margin-top: 8px; }
@@ -331,21 +331,12 @@
     <label class="check" title="For YouTube and other sites yt-dlp supports"><input type="checkbox" id="sponsorblock"> Skip sponsors</label>
     <span class="hint">These three work on YouTube and other sites yt-dlp supports.</span>
   </div>
-  <div class="settings" id="pickRow" hidden>
-    <button type="button" class="btn" id="pick">Pick in a window…</button>
-    <span class="hint">For pages where several servers or episodes share one address: the page opens in a window, you click the one you want and press play, and it's caught here.</span>
-  </div>
   <div id="status" role="status" aria-live="polite"></div>
 
   <div class="intro" id="intro">
     <p><b>Find media</b> lists the images, audio and video on a page, so you can save them as one zip.</p>
     <p><b>Download video</b> saves the video at an address (a page, a YouTube link or a stream) in the format above.</p>
   </div>
-
-  <section id="caught" hidden>
-    <div class="section-head"><h2>Caught in the pick window</h2><span class="count" id="caughtHint"></span><button type="button" class="link" id="caughtClear">Clear</button></div>
-    <ul id="caughtList" class="rows"></ul>
-  </section>
 
   <section id="jobs" hidden>
     <div class="section-head"><h2>Downloads</h2></div>
@@ -354,7 +345,7 @@
 
   <section id="results" hidden>
     <div class="streams" id="streams" hidden>
-      <div class="section-head"><h2>Videos on this page</h2><span class="count">Saved in the format above, without re-encoding when possible</span><button type="button" class="link" id="streamsPick" hidden>Not here? Pick in a window</button></div>
+      <div class="section-head"><h2>Videos on this page</h2><span class="count">Saved in the format above, without re-encoding when possible</span></div>
       <ul id="streamList" class="rows"></ul>
     </div>
     <div class="bar">
@@ -652,7 +643,7 @@
   };
 
   // One video as a card with a preview, so the user can tell which is which. `ref`: the page it is on.
-  // st: { url, name, label?, played?, embed?, direct?, caught? (the window's page title) }
+  // st: { url, name, label? (the server / episode button that plays it), played?, embed?, direct? }
   function videoCard(st, ref) {
     const li = document.createElement('li');
     const thumb = document.createElement('div');
@@ -680,14 +671,14 @@
         b.textContent = 'Played by the page';
         meta.append(b, ' · ');
       }
-      meta.append([kind, ...extra, st.caught ? `from ${st.caught}` : ''].filter(Boolean).join(' · '));
+      meta.append([kind, ...extra].filter(Boolean).join(' · '));
     };
     setMeta([]);
     let title = '';
     const actions = document.createElement('div');
     actions.className = 'actions';
     const named = () => {
-      const base = title || st.caught || st.name.replace(/\.[^.]+$/, '') || pageTitle || hostOf(ref || st.url);
+      const base = title || st.name.replace(/\.[^.]+$/, '') || pageTitle || hostOf(ref || st.url);
       return st.label ? `${base} (${st.label})` : base;
     };
     actions.append(button('Download', 'primary', () => startJob(named(), st.url, ref)));
@@ -741,64 +732,6 @@
     list.replaceChildren(...videos.map((st) => videoCard(st, page)));
   }
 
-  // ---- Pick in a window (desktop app) -------------------------------------------------
-  // The page opens in a browser window; whatever it plays after the user clicks a server or
-  // episode is caught by the app and listed here, named after the button clicked.
-  let pickSince = 0, pickTimer = null, pickIdle = 0;
-  const caughtList = $('#caughtList');
-  const caughtCount = () => {
-    const n = caughtList.children.length;
-    $('#caughtHint').textContent = n
-      ? `${n} video${n === 1 ? '' : 's'} · newest first`
-      : 'In the window, click the server or episode you want and press play.';
-  };
-  async function pollCaught() {
-    const j = await fetch('/api/captures?since=' + pickSince).then((r) => r.json()).catch(() => null);
-    if (!j) return;
-    for (const id of j.hidden || []) caughtList.querySelector(`[data-id="${Number(id)}"]`)?.remove();
-    for (const c of j.captures || []) {
-      pickSince = Math.max(pickSince, c.id);
-      const name = c.url.split('?')[0].split('/').filter(Boolean).pop() || 'video';
-      const li = videoCard({ url: c.url, name, label: c.label, caught: c.title || hostOf(c.page), direct: c.kind === 'video' || c.kind === 'audio' }, c.page);
-      li.dataset.id = String(c.id);
-      caughtList.prepend(li);
-    }
-    caughtCount();
-    // Stop asking a few seconds after the window is closed.
-    pickIdle = j.open ? 0 : pickIdle + 1;
-    if (pickIdle > 4) { clearInterval(pickTimer); pickTimer = null; }
-  }
-  async function openPick(raw) {
-    if (!raw) { setStatus('Paste the page address first, then choose Pick in a window.', true); return; }
-    const r = await fetch('/api/browse', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: normalize(raw) }),
-    }).catch(() => null);
-    const j = r ? await r.json().catch(() => ({})) : {};
-    if (!r || !r.ok) { setStatus(j.error || 'Could not open the window.', true); return; }
-    setStatus('The page opened in a new window. Click the server or episode you want and press play: each video it plays appears under "Caught in the pick window".');
-    $('#caught').hidden = false;
-    $('#intro').hidden = true;
-    caughtCount();
-    pickIdle = 0;
-    pickTimer ??= setInterval(pollCaught, 1000);
-  }
-  $('#pick').onclick = () => openPick(urlEl.value.trim());
-  $('#caughtClear').onclick = async () => {
-    await fetch('/api/captures', { method: 'DELETE' }).catch(() => {});
-    caughtList.replaceChildren();
-    caughtCount();
-  };
-  fetch('/api/captures')
-    .then((r) => r.json())
-    .then((j) => {
-      if (!j.available) return;
-      $('#pickRow').hidden = false;
-      $('#streamsPick').hidden = false;
-    })
-    .catch(() => {});
-  $('#streamsPick').onclick = () => openPick(page || urlEl.value.trim());
 
   // Addresses that are a video themselves (not a page to look through).
   const VIDEO_SITES = /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|dailymotion\.com|twitch\.tv|tiktok\.com|x\.com|twitter\.com|instagram\.com|facebook\.com|reddit\.com|soundcloud\.com|bilibili\.com)$/i;

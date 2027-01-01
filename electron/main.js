@@ -172,8 +172,6 @@ app.whenReady().then(async () => {
     const { startServer } = await import('../server.js');
     const port = await startServer();
     createWindow(port);
-    const { setUpBrowse } = await import('./browse.js'); // "Pick in a window"
-    setUpBrowse(() => win);
     startAutoUpdates(() => win);
     app.on('activate', () => {
       if (!BrowserWindow.getAllWindows().length) createWindow(port);
